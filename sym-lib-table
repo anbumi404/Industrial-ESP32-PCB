@@ -1,0 +1,1 @@
+(sym_lib_table (lib (name "C2") (type "KiCad") (uri "${KIPRJMOD}/C2.kicad_sym") (options "") (descr "C2 audited electrical pin types")))

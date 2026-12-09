@@ -1,0 +1,1 @@
+(fp_lib_table (lib (name "C2") (type "KiCad") (uri "${KIPRJMOD}/C2.pretty") (options "") (descr "KiCad 10 land patterns, frozen copy")))

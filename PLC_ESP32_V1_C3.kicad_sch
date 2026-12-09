@@ -1,0 +1,209 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "855bf9d8-03cc-58c3-b1bf-a9de83da3cc4")
+	(paper "A3")
+	(title_block
+		(title "Industrial Guardian - C3")
+		(rev "C3 ENGINEERING / NOT RELEASED")
+	)
+	(lib_symbols)
+	(text "S1 VIN -> S2 +5V -> S3 +3V3 -> RESET ~269ms -> AUTOTEST -> READY\nRELAY_GATE = EN AND RELAY_EN. Firmware must request outputs explicitly.\nDC 10-24V; contacts 24VDC MAX. Prototype validation required."
+		(exclude_from_sim no)
+		(at 35.56 254 0)
+		(effects
+			(font
+				(size 1.524 1.524)
+			)
+			(justify left)
+		)
+		(uuid "4f4bb970-e3a8-54eb-a632-eebf9c04cc50")
+	)
+	(sheet
+		(at 213.36 132.08)
+		(size 139.7 60.96)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.254)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "0d2fca9d-800a-5a32-b1a7-34df41117f94")
+		(property "Sheetname" "4 - SALIDAS"
+			(at 213.36 129.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "SALIDAS.kicad_sch"
+			(at 213.36 195.58 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "PLC_ESP32_V1_C3"
+				(path "/855bf9d8-03cc-58c3-b1bf-a9de83da3cc4"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 35.56 40.64)
+		(size 139.7 60.96)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.254)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "3db3c0e5-7fc3-5f6a-8fac-7d51860d7683")
+		(property "Sheetname" "1 - ALIMENTACION"
+			(at 35.56 38.1 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "ALIMENTACION.kicad_sch"
+			(at 35.56 104.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "PLC_ESP32_V1_C3"
+				(path "/855bf9d8-03cc-58c3-b1bf-a9de83da3cc4"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 35.56 132.08)
+		(size 139.7 60.96)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.254)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "42c44e5b-5081-5667-b3b7-8c0a4fd68e21")
+		(property "Sheetname" "3 - ENTRADAS"
+			(at 35.56 129.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "ENTRADAS.kicad_sch"
+			(at 35.56 195.58 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "PLC_ESP32_V1_C3"
+				(path "/855bf9d8-03cc-58c3-b1bf-a9de83da3cc4"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 213.36 40.64)
+		(size 139.7 60.96)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.254)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "b13e55b5-00f4-5c20-b532-cbb6ed1fa991")
+		(property "Sheetname" "2 - LOGICA"
+			(at 213.36 38.1 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.524 1.524)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "LOGICA.kicad_sch"
+			(at 213.36 104.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "PLC_ESP32_V1_C3"
+				(path "/855bf9d8-03cc-58c3-b1bf-a9de83da3cc4"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

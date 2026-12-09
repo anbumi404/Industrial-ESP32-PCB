@@ -1,0 +1,6 @@
+(version 1)
+(rule "USB connector NPTH per GCT drawing" (condition "A.Reference == 'J2' && B.Reference == 'J2'") (constraint hole_clearance (min 0.18mm)))
+(rule "GCT pad pitch" (condition "A.Reference == 'J2' || B.Reference == 'J2'") (constraint clearance (min 0.15mm)))
+(rule "Field isolation 3mm" (condition "(A.NetName == 'DI*_POS' || A.NetName == 'DI*_NEG' || A.NetName == 'DI*_LED_A' || A.NetName == 'DI*_RMID') && !(B.NetName == 'DI*_POS' || B.NetName == 'DI*_NEG' || B.NetName == 'DI*_LED_A' || B.NetName == 'DI*_RMID')") (constraint clearance (min 3mm)))
+(rule "24V contact domain separation" (condition "(A.NetName == 'OUT*') && !(B.NetName == 'OUT*')") (constraint clearance (min 1mm)))
+(rule "RTN GND through via separation" (condition "(A.Type == 'Via' || B.Type == 'Via') && ((A.NetName == 'EF_RTN' && B.NetName == 'GND') || (A.NetName == 'GND' && B.NetName == 'EF_RTN'))") (constraint clearance (min 0.35mm)))
