@@ -1,0 +1,137 @@
+/* Industrial Guardian C1: commissioning only, not the acquisition application.
+ * ESP32-S3-WROOM-1U-N16R8. USB CDC enabled; 16MB Flash / OPI PSRAM.
+ * No RS485. Four active-high Schmitt-buffered opto inputs and four relay outputs.
+ * Serial ARM followed by D1..D4 toggles a channel; OFF disarms all.
+ * Disconnect external loads for the first commissioning test.
+ */
+#include <Arduino.h>
+#include <Wire.h>
+#include <SPI.h>
+#include <SD.h>
+
+constexpr uint8_t DI[4]={4,5,6,7}, DO[4]={15,16,17,18};
+constexpr uint8_t RELAY_EN=1, DC_PRESENT=41, WD_HEARTBEAT=42;
+uint32_t lastKick=0; bool wdLevel=false;
+constexpr uint8_t LED_BOOT=39, LED_RUN=40, LED_FAULT=38, LED_STATUS_N=48;
+constexpr uint8_t ETH_CS=10, SD_CS=14, ETH_RESET_N=21, ETH_INT_N=47;
+constexpr uint8_t SPI_SCK=12, SPI_MISO=13, SPI_MOSI=11;
+constexpr uint8_t SDA_PIN=8,SCL_PIN=9;
+bool armed=false, dc=false, fatal=false; uint8_t outputs=0;
+uint8_t stage=0, faultCode=0; uint32_t nextStage=0; String command;
+
+void outputsOff(){
+  digitalWrite(RELAY_EN,LOW); armed=false; outputs=0;
+  for(auto pin:DO)digitalWrite(pin,LOW);
+}
+void fail(uint8_t code,const char *reason){
+  outputsOff();fatal=true;faultCode=code;digitalWrite(LED_RUN,LOW);
+  Serial.printf("FAULT %u: %s\n",code,reason);
+}
+uint8_t wizRead(uint16_t address){
+  // W5500 common register block, read, variable data length.
+  SPI.beginTransaction(SPISettings(1000000,MSBFIRST,SPI_MODE0));
+  digitalWrite(ETH_CS,LOW);SPI.transfer(address>>8);SPI.transfer(address&255);
+  SPI.transfer(0x00);uint8_t value=SPI.transfer(0);
+  digitalWrite(ETH_CS,HIGH);SPI.endTransaction();return value;
+}
+bool rtcReadStatus(uint8_t &value){
+  Wire.beginTransmission(0x68);Wire.write(0x0F);
+  if(Wire.endTransmission(false)!=0)return false;
+  if(Wire.requestFrom(uint8_t(0x68),uint8_t(1))!=1)return false;
+  value=Wire.read();return true;
+}
+void setup(){
+  // Set output latches before GPIO direction. Hardware still gates on EN.
+  digitalWrite(RELAY_EN,LOW);pinMode(RELAY_EN,OUTPUT);
+  for(auto p:DO){digitalWrite(p,LOW);pinMode(p,OUTPUT);}
+  for(auto p:DI)pinMode(p,INPUT); // VO618A collector -> Schmitt inverter -> RC: active HIGH
+  pinMode(DC_PRESENT,INPUT);
+  for(auto p:{LED_BOOT,LED_RUN,LED_FAULT}){digitalWrite(p,LOW);pinMode(p,OUTPUT);}
+  digitalWrite(LED_STATUS_N,HIGH);pinMode(LED_STATUS_N,OUTPUT);
+  for(auto p:{ETH_CS,SD_CS}){digitalWrite(p,HIGH);pinMode(p,OUTPUT);}
+  digitalWrite(ETH_RESET_N,LOW);pinMode(ETH_RESET_N,OUTPUT);
+  pinMode(ETH_INT_N,INPUT);
+  Serial.begin(115200);nextStage=millis()+750;
+  // WDI high impedance during reset/flashing disables the external watchdog.
+  // Enable only after outputs have been forced off; kick in foreground, never ISR.
+  digitalWrite(WD_HEARTBEAT,LOW);pinMode(WD_HEARTBEAT,OUTPUT);lastKick=millis();
+}
+void runStage(){
+  switch(++stage){
+    case 1:
+      Serial.println("S1 SAFE: relay request and four channels OFF");
+      dc=digitalRead(DC_PRESENT);
+      Serial.printf("Power mode: %s\n",dc?"DC external":"USB commissioning / no RF, ETH or SD");
+      // RF is never started by this commissioning sketch.
+      break;
+    case 2:
+      Serial.printf("S2 FLASH=%u PSRAM=%u bytes\n",ESP.getFlashChipSize(),ESP.getPsramSize());
+      if(ESP.getFlashChipSize()!=16u*1024*1024 || !psramFound() || ESP.getPsramSize()<8u*1024*1024)
+        fail(2,"check module identity, Flash size and OPI PSRAM board settings");
+      break;
+    case 3:
+      Wire.begin(SDA_PIN,SCL_PIN,100000);Wire.setTimeOut(50);SPI.begin(SPI_SCK,SPI_MISO,SPI_MOSI);
+      Serial.println("S3 I2C and SPI initialized, both CS high");
+      if(dc)digitalWrite(ETH_RESET_N,HIGH); // reset held >500us since setup
+      break;
+    case 4:
+      // Stage separation is 750ms: exceeds WIZnet's 50ms post-reset minimum.
+      if(dc){uint8_t version=wizRead(0x0039);Serial.printf("S4 W5500 VERSIONR=0x%02X\n",version);if(version!=4)fail(4,"W5500 not responding");}
+      else Serial.println("S4 Ethernet skipped on USB");
+      break;
+    case 5:
+      if(dc){bool ok=SD.begin(SD_CS,SPI,1000000);Serial.printf("S5 SD %s\n",ok?"mounted, no files written":"absent/failure: logging unavailable");}
+      else Serial.println("S5 SD skipped on USB");
+      break;
+    case 6:{
+      uint8_t s=0;bool ok=rtcReadStatus(s);
+      Serial.printf("S6 RTC %s, oscillator-stop flag=%u\n",ok?"responding":"absent",ok?((s>>7)&1):1);
+      Serial.println("RTC timestamps are INVALID until the clock is set and OSF checked.");
+      break;
+    }
+    case 7:
+      digitalWrite(LED_RUN,HIGH);
+      Serial.println("S7 COMMISSIONING READY. PLC/Modbus is not configured by this sketch.");
+      Serial.println("Outputs remain disarmed. Commands: ARM, D1..D4, OFF. HANG tests watchdog while disarmed.");
+      break;
+  }
+}
+void processCommand(){
+  command.trim();command.toUpperCase();
+  if(command=="OFF"){outputsOff();Serial.println("ALL OFF / DISARMED");}
+  else if(command=="HANG" && !armed){
+    outputsOff();Serial.println("Watchdog test: expect physical reset. Disconnect loads first.");
+    Serial.flush();while(true)delay(10);
+  }
+  else if(command=="ARM" && stage>=7 && !fatal && digitalRead(DC_PRESENT)){
+    outputs=0;for(auto p:DO)digitalWrite(p,LOW);
+    armed=true;digitalWrite(RELAY_EN,HIGH);Serial.println("ARMED, channels OFF");
+  } else if(command.length()==2 && command[0]=='D' && command[1]>='1' && command[1]<='4' && armed){
+    uint8_t i=command[1]-'1';outputs^=uint8_t(1<<i);
+    digitalWrite(DO[i],(outputs>>i)&1);Serial.printf("Relay mask=%u\n",outputs);
+  } else Serial.println("Command rejected; verify DC, READY and ARM state.");
+  command="";
+}
+void loop(){
+  uint32_t now=millis();
+  if(!fatal && uint32_t(now-lastKick)>=100){
+    lastKick=now;wdLevel=!wdLevel;digitalWrite(WD_HEARTBEAT,wdLevel);
+  }
+  if(armed && !digitalRead(DC_PRESENT))outputsOff();
+  if(!fatal && stage<7 && int32_t(now-nextStage)>=0){runStage();nextStage=now+750;}
+  // Blue pulses: stage count. Red pulses: fatal code. Not an Ethernet link LED.
+  uint32_t phase=now%4000;uint8_t pulses=fatal?faultCode:stage;
+  bool pulse=phase<uint32_t(pulses)*300 && (phase%300)<120;
+  digitalWrite(LED_BOOT,!fatal && stage<7 && pulse);
+  digitalWrite(LED_FAULT,fatal && pulse);
+  while(Serial.available()){
+    char c=Serial.read();if(c=='\n'||c=='\r'){if(command.length())processCommand();}
+    else if(command.length()<24)command+=c;
+    else {command="";outputsOff();}
+  }
+  static uint32_t lastInputs=0;
+  if(stage>=7 && now-lastInputs>1000){
+    lastInputs=now;Serial.printf("DI active=%u,%u,%u,%u\n",digitalRead(DI[0]),digitalRead(DI[1]),digitalRead(DI[2]),digitalRead(DI[3]));
+  }
+  delay(1);
+}
